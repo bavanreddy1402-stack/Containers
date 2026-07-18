@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  test:
+    uses: ./.hithub/workflows/reusable_test.yaml
+    with:
+      python-version: 3.14
+      environment: "production"
+    secrets: 
+      REGISTRY_PASSWORD: ${{ secrets.REGISTRY_PASSWORD }}
+  
+  docker:
+    runs-on: ubuntu-latest
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-actions@v3
+
+      - name: Log in to Docker hub 
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push docker image
+        uses: docker/build-push-action@v3
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/fastapi-demo:latest
+            ${{ secrets.DOCKERHUB_USERNAME }}/fastapi-demo:${{ needs.test.outputs.build_version }}
+  
+  deploy:
+    runs-on: ubuntu-latest
+    needs: [test,docker]
+    if: github.ref=='refs/heads/main' && github.event_name=='push'
+    steps:
+      - name: Simulate deployment
+        run: |
+          echo "🚀 Deploying image: ${{ secrets.DOCKERHUB_USERNAME }}/fastapi-demo:${{ needs.test.outputs.build_version }}"
