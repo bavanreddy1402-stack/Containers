@@ -62,7 +62,7 @@ jobs:
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
         run: |
-          pytest -v --html=report.html --self-container-html
+          pytest -v --html=report.html --self-contained-html
           echo "status=success" >> "$GITHUB_OUTPUT"
       
       - name: Set build version
