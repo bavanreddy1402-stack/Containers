@@ -27,6 +27,20 @@ jobs:
     outputs:
       status: ${{ steps.run_tests.outputs.status }}
       version: ${{ steps.set_version.outputs.version }}
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -45,13 +59,22 @@ jobs:
       
       - name: Run tests
         id: run_tests
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
         run: |
-          pytest -v
+          pytest -v --html=report.html --self-container-html
           echo "status=success" >> "$GITHUB_OUTPUT"
       
       - name: Set build version
         id: set_version
         run: echo "version=1.0.${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload test report artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pytest-report
+          path: report.html
 
       - name: Simulate using the registry secrets
         run: echo "Logging into registry for environment -> ${{ inputs.environment }}"

@@ -3,3 +3,4 @@ uvicorn
 pytest
 httpx
 pytest-html
+psycopg2-binary
